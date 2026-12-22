@@ -11,6 +11,7 @@ export class AudioManager {
     this.enabled = true;
     this.started = false;
     this.paused = false;
+    this.ambiencePlaying = false;
     this.warnedAssets = new Set();
     this.activeEffects = new Set();
     this.lastPlayed = new Map();
@@ -51,19 +52,32 @@ export class AudioManager {
   start() {
     this.started = true;
     this.paused = false;
-    if (this.enabled && this.ambience?.paused) {
-      this.playAudio(this.ambience, "ambience");
+    if (
+      this.enabled &&
+      this.ambience &&
+      !this.ambiencePlaying
+    ) {
+      this.ambiencePlaying = true;
+      this.playAudio(
+        this.ambience,
+        "ambience",
+        () => {
+          this.ambiencePlaying = false;
+        },
+      );
     }
   }
 
   pause() {
     this.paused = true;
+    this.ambiencePlaying = false;
     this.stopAudio();
   }
 
   toggleMute() {
     this.enabled = !this.enabled;
     if (!this.enabled) {
+      this.ambiencePlaying = false;
       this.stopAudio();
     } else if (this.started && !this.paused) {
       this.start();
@@ -83,7 +97,16 @@ export class AudioManager {
     }
 
     const now = Date.now() / 1000;
-    const cooldown = name === "footstep" ? 0.12 : name === "toy" ? 0.3 : 0.18;
+    const cooldown =
+      name === "footstep"
+        ? 0.18
+        : name === "door"
+          ? 0.45
+          : name === "toy"
+            ? 0.42
+            : name === "collect"
+              ? 0.25
+              : 0.18;
     if (now - (this.lastPlayed.get(name) ?? -Infinity) < cooldown) {
       return;
     }
@@ -97,6 +120,7 @@ export class AudioManager {
       const cleanupEffect = () => {
         this.activeEffects.delete(effect);
         effect.pause();
+        effect.currentTime = 0;
         effect.removeAttribute("src");
       };
       effect.addEventListener(
@@ -137,9 +161,11 @@ export class AudioManager {
   stopAudio() {
     if (this.ambience) {
       this.ambience.pause();
+      this.ambience.currentTime = 0;
     }
     for (const effect of this.activeEffects) {
       effect.pause();
+      effect.currentTime = 0;
       effect.removeAttribute("src");
     }
     this.activeEffects.clear();
@@ -151,6 +177,7 @@ export class AudioManager {
     for (const audio of [this.ambience, ...this.effects.values()]) {
       if (audio) {
         audio.pause();
+        audio.currentTime = 0;
         audio.removeAttribute("src");
       }
     }

@@ -55,10 +55,20 @@ export class ObjectiveManager {
   }
 
   get allFound() {
-    return this.foundCount >= this.targetCount;
+    if (this.targetCount <= 0) {
+      return false;
+    }
+    return (
+      this.foundCount === this.targetCount &&
+      this.items.filter((item) => item.active && item.found).length ===
+        this.targetCount
+    );
   }
 
   setLevel(level) {
+    if (level !== 1 && level !== 2) {
+      throw new RangeError(`Unknown objective level: ${level}`);
+    }
     this.level = level;
     this.targetCount = level === 1 ? 1 : this.items.length;
     for (let index = 0; index < this.items.length; index += 1) {
@@ -104,6 +114,9 @@ export class ObjectiveManager {
       this.foundCount += 1;
       this.notification = `FOUND: ${item.name.toUpperCase()}`;
       this.notificationTime = 2.8;
+      if (this.allFound) {
+        this.notification = `FOUND: ${item.name.toUpperCase()} - OBJECTIVE COMPLETE`;
+      }
       return item;
     }
 
@@ -113,7 +126,10 @@ export class ObjectiveManager {
   getObjectiveText(trackingTime, trackingDistance, trackingDuration) {
     const nextClue = this.items.find((item) => item.active && !item.found);
     if (nextClue) {
-      return `Find ${nextClue.name} in the ${nextClue.roomName} (${this.foundCount}/${this.targetCount})`;
+      const remaining = this.targetCount - this.foundCount;
+      return `Find ${nextClue.name} in the ${nextClue.roomName} — ${remaining} ${
+        remaining === 1 ? "clue" : "clues"
+      } remaining`;
     }
 
     return `Stay within ${trackingDistance} px of the toy to track it (${trackingTime.toFixed(1)}/${trackingDuration}s)`;
@@ -131,11 +147,12 @@ export class ObjectiveManager {
 
 function drawPickup(context, item, elapsedTime, index) {
   const bob = Math.sin(elapsedTime * 3 + index * 1.7) * 2;
+  const pulse = 0.88 + (Math.sin(elapsedTime * 4.2 + index) + 1) * 0.06;
   const x = item.x;
   const y = item.y + bob;
 
   context.save();
-  const glow = context.createRadialGradient(x, y, 2, x, y, 24);
+  const glow = context.createRadialGradient(x, y, 2, x, y, 24 * pulse);
   glow.addColorStop(0, `${item.color}66`);
   glow.addColorStop(1, `${item.color}00`);
   context.fillStyle = glow;

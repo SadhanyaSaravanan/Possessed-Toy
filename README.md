@@ -1,56 +1,84 @@
 # POSSESSED TOY
 
-POSSESSED TOY is a browser-based 2D horror survival game built with HTML5, CSS, JavaScript, and the Canvas 2D API. Explore a haunted house, collect evidence, avoid a dangerous possessed toy, and uncover the trail left behind as the challenge becomes increasingly difficult.
+**POSSESSED TOY** is a browser-based 2D horror survival game built with HTML5, CSS3, JavaScript ES modules, the Canvas 2D API, and Web Audio. Explore a haunted house, follow a dangerous toy's trail, collect clues, and complete two increasingly difficult levels.
 
-The project uses no game engine or build step, making it suitable for beginners who want to study or run a complete JavaScript game locally.
+The project has no game-engine dependencies or build step. It can be studied and run locally with a basic static web server.
 
-## Game Story and Objective
+## Table of Contents
 
-You enter an abandoned haunted house where a possessed toy moves between rooms. The toy has scattered clues across the property, and you must gather the evidence before it catches you.
+- [Storyline](#storyline)
+- [Objectives](#objectives)
+- [Features](#features)
+- [Technologies](#technologies)
+- [Folder Structure](#folder-structure)
+- [Setup Instructions](#setup-instructions)
+- [Controls](#controls)
+- [Gameplay Instructions](#gameplay-instructions)
+- [Audio and Visual Features](#audio-and-visual-features)
+- [Future Improvements](#future-improvements)
+
+## Storyline
+
+Something is moving through a haunted house. You enter the house to investigate the trail of a possessed toy that patrols the rooms, disappears, reappears in unexpected places, and chases anyone it detects.
+
+Your task is to find evidence of what happened. Level 1 acts as training inside the Living Room. In Level 2, the investigation expands across the house as the danger, timing, and movement challenges intensify.
+
+## Objectives
 
 ### Level 1: Training
 
-Level 1 is a single-screen, no-time-limit training level set in the Living Room. Find the doll's ribbon, then keep the visible toy within 175 pixels for 3 seconds to complete the level and unlock Level 2.
+Level 1 uses only the Living Room and has no countdown.
 
-### Level 2: Survival
+1. Move close to the doll's ribbon.
+2. Automatic collection requires the player to be close enough and have a clear path.
+3. After finding the ribbon, remain within 175 pixels of the visible toy for 3 seconds.
+4. Use **Continue** to enter Level 2.
 
-Level 2 is a harder, timed challenge. Explore the connected Living Room, Hallway, Bedroom, Kitchen, and Basement within 75 seconds. Find all three clues and avoid moving blockers:
+Level 1 does not allow the player outside the Living Room.
+
+### Level 2: Hard Survival
+
+Level 2 starts with a 75-second timer and three active clues:
 
 1. The doll's ribbon in the Living Room
 2. The torn nursery note in the Bedroom
 3. The brass wind-up key in the Basement
 
-After collecting every clue, stay close to the visible toy for 12 seconds to win. If the player's health reaches zero or the timer expires, the result is defeat.
+After collecting all three clues, keep the visible toy within 175 pixels for 12 seconds. The player wins after the full tracking time is accumulated. Contact with the toy removes health, and Level 2 ends in defeat if health reaches zero or the timer reaches zero.
 
-## Main Game Features
+## Features
 
-- Two complete levels with different objectives and difficulty
-- A single-screen training stage with no time pressure
-- A timed Level 2 challenge with moving collision blockers
-- A possessed toy that patrols, chases, hides, reappears, and travels between rooms
-- Three collectible clues and objective tracking
-- Three-point player health system
-- Score and timer HUD
-- Canvas-based player, toy, room, and obstacle rendering
-- Pause, resume, restart, mute, and main-menu controls
-- Keyboard and touch-screen movement support
-- Win, defeat, and Level 1 completion screens
-- Responsive desktop and mobile interface
+- Two playable levels: Level 1 training and Level 2 timed survival
+- Possessed toy patrol, line-of-sight detection, chase, route navigation, hiding, and reappearance
+- Five connected room areas: Living Room, Hallway, Bedroom, Kitchen, and Basement
+- Wall and furniture collision detection with smooth substep movement
+- Moving collision blockers in Level 2
+- Automatic clue pickup with on-screen notifications
+- Three-point health system with damage flashing and invulnerability time
+- Score, level, timer, room, health, and objective HUD
+- Pause, resume, restart, Continue, mute, and Main Menu controls
+- Keyboard and touch-pad movement
+- Victory, defeat, Level 1 completion, pause, and ready states
+- Responsive layout and Canvas rendering at 960 x 540 logical resolution
 
-## Technologies Used
+## Technologies
 
-- **HTML5** - Page structure, Canvas element, interface controls, and accessibility markup
-- **CSS3** - Responsive layout, horror-themed colors, HUD styling, menus, and touch controls
-- **JavaScript ES Modules** - Game loop, input, objectives, level logic, and state management
-- **Canvas 2D API** - Rooms, character sprites, lighting, obstacles, particles, and visual effects
-- **Web Audio API** - Horror ambience and local gameplay sound effects
+| Technology | Use |
+| --- | --- |
+| HTML5 | Page structure, dialogs, HUD, touch controls, and Canvas element |
+| CSS3 | Responsive horror-themed layout and interface styling |
+| JavaScript ES modules | Game state, levels, input, objectives, AI, and audio control |
+| HTML Canvas 2D API | 2D room, character, obstacle, and atmosphere rendering |
+| Web Audio API | Ambience and local WAV sound effects |
 
-## Project Folder Structure
+No package manager, dependency installation, or build command is required.
+
+## Folder Structure
 
 ```text
 Possessed-Toy/
-|-- index.html
-|-- README.md
+|-- index.html          # Main page and game interface
+|-- README.md           # Project documentation
 |-- assets/
 |   `-- audio/
 |       |-- ambience.wav
@@ -59,95 +87,102 @@ Possessed-Toy/
 |       |-- footstep.wav
 |       `-- toy.wav
 |-- css/
-|   `-- style.css
+|   `-- style.css       # Page and responsive game styling
 `-- js/
-    |-- main.js
-    |-- game.js
-    |-- input.js
-    |-- rooms.js
-    |-- toy.js
-    |-- objectives.js
-    |-- atmosphere.js
-    `-- audio.js
+    |-- main.js         # Interface and HUD wiring
+    |-- game.js         # Game loop, levels, physics, states, and score
+    |-- input.js        # Keyboard and touch input
+    |-- rooms.js        # Room layout and collision geometry
+    |-- toy.js          # Toy movement and chase behavior
+    |-- objectives.js   # Clue collection and objectives
+    |-- atmosphere.js   # Lighting, darkness, and particles
+    `-- audio.js        # Audio loading and playback
 ```
 
-### Main JavaScript Modules
+## Setup Instructions
 
-- `main.js` connects the page, buttons, touch controls, HUD, and game class.
-- `game.js` manages the game loop, levels, player movement, score, timer, collisions, health, and result states.
-- `input.js` handles keyboard and touch input.
-- `rooms.js` defines room boundaries, exits, furniture, and collision geometry.
-- `toy.js` controls patrol, chase, room travel, hiding, and reappearance behavior.
-- `objectives.js` manages clue collection and objective progress.
-- `atmosphere.js` renders darkness, flashlight effects, flickering lights, and dust.
-- `audio.js` loads and controls the ambience and sound effects.
-
-## How to Run the Game Locally
-
-### Option 1: Use VS Code Live Server
+### VS Code with Live Server
 
 1. Open VS Code.
-2. Choose **File > Open Folder** and select the `Possessed-Toy` folder.
-3. Install the **Live Server** extension if it is not already installed.
-4. Right-click `index.html`.
-5. Select **Open with Live Server**.
+2. Select **File > Open Folder**.
+3. Open the `Possessed-Toy` folder.
+4. Install the Live Server extension if needed.
+5. Right-click `index.html` and choose **Open with Live Server**.
 
-### Option 2: Use a Local Python Server
+### Python Static Server
 
-Python 3 may be available through a terminal with the `python` command:
+If Python 3 is available:
 
 ```powershell
 cd "C:\Users\sadha\OneDrive\Documents\Possessed-Toy"
 python -m http.server 4173
 ```
 
-Open `http://127.0.0.1:4173` in a modern browser.
+Then open `http://127.0.0.1:4173` in a modern browser.
 
-Using a local web server is recommended because browsers may restrict audio or module loading when an HTML file is opened directly.
+A local server is recommended because browser restrictions can prevent ES modules and local audio from loading correctly when `index.html` is opened directly.
 
-## Game Controls
+## Controls
 
-| Action | Keyboard or Pointer Control |
+| Action | Control |
 | --- | --- |
-| Move | `W`, `A`, `S`, `D` or the arrow keys |
-| Move on a touch screen | Press and hold the on-screen direction pad |
-| Pause or resume | `Escape`, `P`, or the Pause button |
-| Restart after a result | `R` or the Restart Game button |
-| Continue to Level 2 | Continue button shown after Level 1 |
+| Move up | `W` or `ArrowUp` |
+| Move down | `S` or `ArrowDown` |
+| Move left | `A` or `ArrowLeft` |
+| Move right | `D` or `ArrowRight` |
+| Pause or resume | `Escape`, `P`, or the Pause/Resume button |
+| Restart a result | `R` or Restart Game |
+| Continue to Level 2 | Continue button after Level 1 |
 | Mute or unmute audio | Sound button |
-| Return to the main menu | Main Menu button |
+| Return to the main menu | Main Menu |
+| Move on touch devices | Press and hold the direction-pad buttons |
+
+## Gameplay Instructions
+
+1. Select **Start Game**.
+2. Move around using the keyboard or touch controls.
+3. In Level 1, collect the ribbon and stay near the toy for 3 seconds.
+4. Select **Continue** after the Level 1 completion screen.
+5. In Level 2, move through the Hallway and other connected rooms.
+6. Follow the Current Objective text and progress bar to find each clue.
+7. Collect the ribbon in the Living Room, the nursery note in the Bedroom, and the wind-up key in the Basement.
+8. Avoid moving blockers and the toy. Contact reduces health.
+9. After all clues are found, remain within 175 pixels of the visible toy for 12 seconds.
+10. Complete Level 2 before the 75-second timer expires.
+11. Use Pause or Resume to control the game and Restart Game after victory or defeat.
+
+The HUD reports Level, Score, Time, Current Room, Toy Last Seen, Health, and the active objective.
 
 ## Audio and Visual Features
 
-### Visual Atmosphere
+### Visual Features
 
-- Limited flashlight beam
-- Dynamic darkness and threatening vignette effects
-- Flickering room lights
-- Floating dust particles
-- Room-specific furniture and environmental details
-- Red damage feedback and invulnerability flashing
-- Clear Level, Score, Timer, Room, Health, and Objective HUD elements
+- 960 x 540 HTML Canvas rendering
+- Haunted-room floor plans and furniture
+- Player flashlight beam
+- Darkness, room-light flicker, dust, and threat-vignette effects
+- Moving, visually marked Level 2 blockers
+- Red damage flash and invulnerability flicker
+- Hidden-toy and room-name HUD updates
 
-### Audio
+### Audio Files
 
-The game includes local ambience and effects for footsteps, doors, clue collection, and the possessed toy. The audio button can mute or restore the entire sound system. If an audio file is unavailable, the game continues normally and reports the missing asset in the browser console.
+The project uses these local files:
 
-## Playing Tips
+- `ambience.wav` - looped horror ambience
+- `footstep.wav` - player movement
+- `door.wav` - room transition
+- `collect.wav` - clue pickup
+- `toy.wav` - toy appearance and contact feedback
 
-- Explore carefully and remember the connected room entrances.
-- Keep furniture between the player and the toy to reduce pursuit opportunities.
-- Watch the HUD objective to locate the next clue.
-- In Level 2, plan movement around the visible moving blockers.
-- Pause the game when switching away from the browser.
+The sound button mutes or restores audio. Missing or unavailable audio is handled by continuing gameplay without the failed asset.
 
 ## Future Improvements
 
-- Add more levels and larger haunted-house maps
-- Introduce additional enemy behaviors and difficulty settings
-- Add player stamina and puzzle interactions
-- Add volume and difficulty controls
-- Add high-score and save-game storage
-- Add gamepad and improved mobile controls
-- Add an opening cutscene and multiple story endings
-- Add automated gameplay and collision tests
+- Add more rooms and clue types
+- Add configurable difficulty and audio volume
+- Add additional enemy patterns and random encounter variations
+- Add save data and persistent high scores
+- Add gamepad and keyboard accessibility improvements
+- Add a story introduction and multiple endings
+- Add automated movement, collision, objective, and result-state tests

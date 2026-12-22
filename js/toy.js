@@ -232,6 +232,14 @@ export class PossessedToy {
       throw new TypeError("PossessedToy options must be an object.");
     }
 
+    if (
+      options.difficulty !== undefined &&
+      options.difficulty !== "training" &&
+      options.difficulty !== "hard"
+    ) {
+      throw new TypeError("Toy difficulty must be 'training' or 'hard'.");
+    }
+
     let startingRoomId = "bedroom";
     if (options.roomId !== undefined) {
       if (typeof options.roomId !== "string") {
@@ -278,6 +286,8 @@ export class PossessedToy {
     this.hiddenFor = 0;
     this.chasing = false;
     this.chaseMemory = 0;
+    this.difficulty = options.difficulty ?? "hard";
+    this.detectionTime = 0;
     this.lastKnownPlayer = null;
     this.route = [];
     this.routeIndex = 0;
@@ -289,6 +299,8 @@ export class PossessedToy {
     this.pathGoalX = this.x;
     this.pathGoalY = this.y;
     this.waitTime = randomBetween(0.5, 1.2);
+    this.velocityX = 0;
+    this.velocityY = 0;
     this.chooseWanderPoint();
   }
 
@@ -344,13 +356,34 @@ export class PossessedToy {
     }
 
     const distance = Math.hypot(player.x - this.x, player.y - this.y);
-    const canSeePlayer =
-      distance <= (this.chasing ? CHASE_RELEASE_DISTANCE : CHASE_DISTANCE) &&
+    const chaseDistance =
+      this.difficulty === "training" ? 190 : CHASE_DISTANCE;
+    const detectionLimit =
+      this.chasing ? CHASE_RELEASE_DISTANCE : chaseDistance;
+    const playerHasOpenLine =
       hasClearPath(this.x, this.y, player.x, player.y);
+    const canSeePlayer =
+      distance <= detectionLimit &&
+      playerHasOpenLine &&
+      (this.roomId === playerRoomId ||
+        canTravelBetweenRooms(this.roomId, playerRoomId));
 
     if (canSeePlayer) {
-      this.chasing = true;
-      this.chaseMemory = CHASE_MEMORY_DURATION;
+      this.detectionTime = Math.min(
+        this.difficulty === "training" ? 0.35 : 0.22,
+        this.detectionTime + deltaTime,
+      );
+      if (
+        this.chasing ||
+        this.detectionTime >=
+          (this.difficulty === "training" ? 0.35 : 0.22)
+      ) {
+        this.chasing = true;
+        this.chaseMemory =
+          this.difficulty === "training"
+            ? CHASE_MEMORY_DURATION * 0.8
+            : CHASE_MEMORY_DURATION;
+      }
       if (!this.lastKnownPlayer) {
         this.lastKnownPlayer = { x: player.x, y: player.y, roomId: playerRoomId };
       } else {
@@ -359,11 +392,14 @@ export class PossessedToy {
         this.lastKnownPlayer.roomId = playerRoomId;
       }
     } else if (this.chasing) {
+      this.detectionTime = 0;
       this.chaseMemory = Math.max(0, this.chaseMemory - deltaTime);
       if (distance >= CHASE_RELEASE_DISTANCE || this.chaseMemory === 0) {
         this.endChase();
         return;
       }
+    } else {
+      this.detectionTime = Math.max(0, this.detectionTime - deltaTime * 1.5);
     }
 
     if (!this.chasing) {
@@ -419,6 +455,9 @@ export class PossessedToy {
   endChase() {
     this.chasing = false;
     this.chaseMemory = 0;
+    this.detectionTime = 0;
+    this.velocityX = 0;
+    this.velocityY = 0;
     this.lastKnownPlayer = null;
     this.route = [];
     this.routeIndex = 0;
@@ -451,7 +490,9 @@ export class PossessedToy {
       }
     }
 
-    this.moveTowardTarget(CHASE_SPEED, deltaTime);
+    const chaseSpeed =
+      this.difficulty === "training" ? 68 : CHASE_SPEED;
+    this.moveTowardTarget(chaseSpeed, deltaTime);
   }
 
   updatePatrolMovement(deltaTime) {
@@ -604,6 +645,13 @@ export class PossessedToy {
   }
 
   moveTowardTarget(speed, deltaTime) {
+    if (!Number.isFinite(speed) || speed < 0) {
+      throw new TypeError("Toy movement requires a non-negative finite speed.");
+    }
+    if (!Number.isFinite(deltaTime) || deltaTime < 0) {
+      throw new TypeError("Toy movement requires a valid deltaTime.");
+    }
+
     const waypoint = this.movementPath[0];
     const waypointX = waypoint ? waypoint.x : this.targetX;
     const waypointY = waypoint ? waypoint.y : this.targetY;
@@ -635,18 +683,44 @@ export class PossessedToy {
       return;
     }
 
-    const step = Math.min(speed * deltaTime, beforeDistance);
-    const deltaX = ((waypointX - this.x) / beforeDistance) * step;
-    const deltaY = ((waypointY - this.y) / beforeDistance) * step;
+    const desiredX = (waypointX - this.x) / beforeDistance;
+    const desiredY = (waypointY - this.y) / beforeDistance;
+    const response = 1 - Math.exp(-deltaTime * 14);
+    this.velocityX +=
+      (desiredX * speed - this.velocityX) * response;
+    this.velocityY +=
+      (desiredY * speed - this.velocityY) * response;
 
-    const nextX = this.x + deltaX;
-    if (!isCircleBlocked(nextX, this.y, this.radius)) {
-      this.x = nextX;
-    }
+    const distanceToMove = Math.min(
+      Math.hypot(this.velocityX, this.velocityY) * deltaTime,
+      beforeDistance,
+    );
+    const velocityLength = Math.hypot(this.velocityX, this.velocityY);
+    if (velocityLength > 0) {
+      const moveX = (this.velocityX / velocityLength) * distanceToMove;
+      const moveY = (this.velocityY / velocityLength) * distanceToMove;
+      const substeps = Math.max(
+        1,
+        Math.ceil(Math.hypot(moveX, moveY) / 2.5),
+      );
 
-    const nextY = this.y + deltaY;
-    if (!isCircleBlocked(this.x, nextY, this.radius)) {
-      this.y = nextY;
+      for (let substep = 0; substep < substeps; substep += 1) {
+        const stepX = moveX / substeps;
+        const stepY = moveY / substeps;
+        const nextX = this.x + stepX;
+        if (!isCircleBlocked(nextX, this.y, this.radius)) {
+          this.x = nextX;
+        } else {
+          this.velocityX *= 0.25;
+        }
+
+        const nextY = this.y + stepY;
+        if (!isCircleBlocked(this.x, nextY, this.radius)) {
+          this.y = nextY;
+        } else {
+          this.velocityY *= 0.25;
+        }
+      }
     }
 
     const afterDistance = Math.hypot(waypointX - this.x, waypointY - this.y);
@@ -711,6 +785,9 @@ export class PossessedToy {
     this.hiddenFor = randomBetween(1.1, 2.4);
     this.disappearIn = randomBetween(10, 17);
     this.chasing = false;
+    this.velocityX = 0;
+    this.velocityY = 0;
+    this.detectionTime = 0;
     this.chaseMemory = 0;
     this.lastKnownPlayer = null;
     this.movementPath = [];
@@ -775,6 +852,9 @@ export class PossessedToy {
     const point = this.findReappearancePoint(player);
     this.x = point.x;
     this.y = point.y;
+    this.velocityX = 0;
+    this.velocityY = 0;
+    this.detectionTime = 0;
     this.roomId = point.room.id;
     this.room = point.room.index;
     this.visible = true;

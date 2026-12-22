@@ -46,12 +46,17 @@ export class InputHandler {
     if (event.cancelable) {
       event.preventDefault();
     }
-    this.pressedKeys.add(key);
+    if (!event.repeat) {
+      this.pressedKeys.add(key);
+    }
   }
 
   handleKeyUp(event) {
     const key = this.getControlKey(event);
     if (key) {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
       this.pressedKeys.delete(key);
     }
   }

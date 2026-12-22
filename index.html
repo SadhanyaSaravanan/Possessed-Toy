@@ -2,16 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
     <meta
       name="description"
-      content="Track a possessed toy through the connected rooms of a haunted house."
+      content="Play POSSESSED TOY, a two-level 2D horror survival game. Track a possessed toy through a haunted house, collect clues, avoid moving obstacles, and survive."
     />
     <meta name="theme-color" content="#11100f" />
-    <title>POSSESSED TOY</title>
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="index, follow" />
+    <meta
+      name="keywords"
+      content="possessed toy, 2D horror game, survival game, HTML5 Canvas, JavaScript game"
+    />
+    <title>POSSESSED TOY | 2D Horror Survival Game</title>
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
+    <noscript>
+      <p>POSSESSED TOY requires JavaScript to run. Please enable JavaScript and reload the page.</p>
+    </noscript>
     <header class="site-header">
       <a class="site-logo" href="#main-menu" aria-label="Possessed Toy home">
         POSSESSED TOY
@@ -19,7 +31,7 @@
       <p class="site-tagline">Something is moving in the house.</p>
     </header>
 
-    <main>
+    <main id="main-content">
       <section
         class="main-menu"
         id="main-menu"
@@ -31,12 +43,22 @@
           Train in the one-screen Living Room, then enter Level 2: a timed
           haunted-house run through connected rooms with moving blockers.
         </p>
-        <button class="start-button" id="startGameButton" type="button">
+        <button
+          class="start-button"
+          id="startGameButton"
+          type="button"
+          aria-controls="gameCanvas"
+          aria-describedby="gameInstructions"
+        >
           Start Game
         </button>
       </section>
 
-      <section class="game-section" aria-label="Game area">
+      <section
+        class="game-section"
+        aria-labelledby="game-title"
+        aria-describedby="gameInstructions"
+      >
         <div class="game-frame">
           <canvas
             id="gameCanvas"
@@ -44,6 +66,9 @@
             height="540"
             role="img"
             aria-label="Game view: a haunted house where you track the possessed toy"
+            aria-describedby="movementHint"
+            aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight Escape P R"
+            tabindex="0"
           >
             Your browser does not support the HTML Canvas. Please use a modern
             browser to play POSSESSED TOY.
@@ -125,9 +150,13 @@
             </div>
           </div>
         </div>
-        <p class="movement-hint">
+        <p class="movement-hint" id="movementHint">
           Move with WASD or the arrow keys. On touch screens, use the direction
           pad.
+        </p>
+        <p id="gameInstructions" hidden>
+          Find clues, avoid the possessed toy and moving blockers, complete the
+          objective, and reach the victory state before health or time runs out.
         </p>
         <div
           class="touch-controls"

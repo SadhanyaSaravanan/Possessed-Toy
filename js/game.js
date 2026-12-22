@@ -2,6 +2,7 @@ import { InputHandler } from "./input.js";
 import {
   ROOMS,
   drawRooms,
+  getDoorwayAt,
   getRoomAt,
   isPositionBlocked,
 } from "./rooms.js";
@@ -77,8 +78,15 @@ export class Game {
       speed: 175,
       facingX: 0,
       facingY: -1,
+      walkBlend: 0,
+      moving: false,
     };
-    this.toy = createToy({ roomId: "living-room", x: 284, y: 128 });
+    this.toy = createToy({
+      roomId: "living-room",
+      x: 284,
+      y: 128,
+      difficulty: "training",
+    });
 
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleBlur = this.handleBlur.bind(this);
@@ -134,12 +142,14 @@ export class Game {
     this.player.y = PLAYER_START.y;
     this.player.facingX = 0;
     this.player.facingY = -1;
+    this.player.walkBlend = 0;
+    this.player.moving = false;
     this.health = MAX_HEALTH;
     this.invulnerabilityTime = 0;
     this.damageFlashTime = 0;
     this.objectives.reset();
     this.objectives.setLevel(2);
-    this.toy = createToy({ roomId: "bedroom" });
+    this.toy = createToy({ roomId: "bedroom", difficulty: "hard" });
     this.blockers = [
       { x: 390, y: 172, width: 28, height: 70, axis: "x", min: 375, max: 520, speed: 72, direction: 1 },
       { x: 680, y: 300, width: 72, height: 24, axis: "y", min: 298, max: 410, speed: 58, direction: 1 },
@@ -156,6 +166,8 @@ export class Game {
     if (this.state === "playing") {
       this.setState("paused");
       this.input.clear();
+      this.player.moving = false;
+      this.player.walkBlend = 0;
       this.audio.pause();
       this.draw();
     } else if (this.state === "paused") {
@@ -243,7 +255,7 @@ export class Game {
     this.player.y = PLAYER_START.y;
     this.player.facingX = 0;
     this.player.facingY = -1;
-    this.toy = createToy({ roomId: "bedroom" });
+    this.toy = createToy({ roomId: "bedroom", difficulty: "hard" });
     this.elapsedTime = 0;
     this.trackingTime = 0;
     this.level = 1;
@@ -258,7 +270,12 @@ export class Game {
     this.stepVariation = 0;
     this.objectives.reset();
     this.objectives.setLevel(1);
-    this.toy = createToy({ roomId: "living-room", x: 284, y: 128 });
+    this.toy = createToy({
+      roomId: "living-room",
+      x: 284,
+      y: 128,
+      difficulty: "training",
+    });
     this.input.clear();
     this.onHudUpdate?.(this.getHudState());
   }
@@ -284,17 +301,14 @@ export class Game {
     }
 
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    const pixelScaleSteps = Math.max(
-      1,
-      Math.round(
-        Math.min(bounds.width / WIDTH, bounds.height / HEIGHT) *
-          pixelRatio *
-          60,
-      ),
+    const pixelWidth = Math.max(
+      WIDTH,
+      Math.round(bounds.width * pixelRatio),
     );
-    const scale = pixelScaleSteps / 60;
-    const pixelWidth = (WIDTH / 60) * pixelScaleSteps;
-    const pixelHeight = (HEIGHT / 60) * pixelScaleSteps;
+    const pixelHeight = Math.max(
+      HEIGHT,
+      Math.round(bounds.height * pixelRatio),
+    );
     const sizeChanged =
       this.canvas.width !== pixelWidth ||
       this.canvas.height !== pixelHeight;
@@ -307,7 +321,11 @@ export class Game {
       this.canvas.height = pixelHeight;
     }
 
-    this.context.setTransform(scale, 0, 0, scale, 0, 0);
+    const scaleX = pixelWidth / WIDTH;
+    const scaleY = pixelHeight / HEIGHT;
+    this.context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    this.context.imageSmoothingEnabled = true;
+    this.context.imageSmoothingQuality = "high";
     this.draw();
   }
 
@@ -318,7 +336,7 @@ export class Game {
   handleKeyDown(event) {
     const key = event.key.toLowerCase();
     if (key === "p" || key === "escape") {
-      if (key === "escape" && event.cancelable) {
+      if (event.cancelable) {
         event.preventDefault();
       }
       if (!event.repeat) {
@@ -333,6 +351,9 @@ export class Game {
         this.state === "won" ||
         this.state === "level-complete")
     ) {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
       if (!event.repeat) {
         this.start();
       }
@@ -470,6 +491,14 @@ export class Game {
     this.damageFlashTime = DAMAGE_FLASH_DURATION;
     this.invulnerabilityTime = HIT_INVULNERABILITY_DURATION;
     this.audio.playEffect("toy", { volume: 0.92, rate: 1.12 });
+    this.onHudUpdate?.(this.getHudState());
+
+    if (this.health === 0) {
+      this.toy.encountered = false;
+      this.setState("game-over");
+      this.audio.pause();
+      return;
+    }
 
     const deltaX = this.player.x - this.toy.x;
     const deltaY = this.player.y - this.toy.y;
@@ -490,6 +519,11 @@ export class Game {
   }
 
   updatePlayer(deltaTime) {
+    if (!Number.isFinite(deltaTime) || deltaTime < 0) {
+      throw new TypeError("Player updates require a valid deltaTime.");
+    }
+
+    deltaTime = Math.min(deltaTime, 0.05);
     const movement = this.input.getMovementVector(this.movementVector);
     const previousRoomId = getRoomAt(this.player.x, this.player.y)?.id;
     const startX = this.player.x;
@@ -507,6 +541,11 @@ export class Game {
       this.player.x - startX,
       this.player.y - startY,
     );
+    this.player.moving = distanceMoved > 0;
+    const blendTarget = this.player.moving ? 1 : 0;
+    const blendRate = 1 - Math.exp(-deltaTime * 10);
+    this.player.walkBlend +=
+      (blendTarget - this.player.walkBlend) * blendRate;
     if (distanceMoved > 0) {
       this.stepDistance += distanceMoved;
       if (this.stepDistance >= 42) {
@@ -530,7 +569,7 @@ export class Game {
       throw new TypeError("Player movement requires finite deltas.");
     }
 
-    const maximumStep = this.player.radius / 2;
+    const maximumStep = Math.max(1, this.player.radius / 4);
     const steps = Math.max(
       1,
       Math.ceil(Math.hypot(deltaX, deltaY) / maximumStep),
@@ -598,6 +637,7 @@ export class Game {
     this.context.clearRect(0, 0, WIDTH, HEIGHT);
     drawRooms(this.context);
     this.drawBlockers();
+    this.drawDoorwayFeedback();
     drawDarkness(this.context, this.player, this.elapsedTime, this.toy);
     drawFlickeringLights(this.context, this.elapsedTime);
     drawAtmosphericEffects(
@@ -630,10 +670,25 @@ export class Game {
     context.translate(this.player.x, this.player.y);
     context.rotate(Math.atan2(this.player.facingY, this.player.facingX) + Math.PI / 2);
 
-    context.scale(1.22, 1.22);
+    const walkBlend = this.player.walkBlend ?? 0;
+    const walkPhase =
+      this.elapsedTime * (this.player.moving ? 9.5 : 2.15) +
+      this.stepDistance * 0.08;
+    const idleBob = Math.sin(walkPhase) * 0.35 * (1 - walkBlend);
+    const walkingBob = Math.abs(Math.sin(walkPhase)) * 1.15 * walkBlend;
+    const bodyBob = idleBob - walkingBob;
+    const stride =
+      Math.sin(walkPhase) * 3.2 * walkBlend;
+    const armSwing =
+      Math.sin(walkPhase) * 2.5 * walkBlend;
+    const breathing =
+      1 + Math.sin(this.elapsedTime * 2.1) * 0.012 * (1 - walkBlend);
+
+    context.translate(0, bodyBob);
+    context.scale(1.22 * breathing, 1.22);
     context.fillStyle = "rgb(0 0 0 / 46%)";
     context.beginPath();
-    context.ellipse(0, 10, 8, 3, 0, 0, Math.PI * 2);
+    context.ellipse(0, 10 - bodyBob / 1.22, 8 - walkBlend * 0.4, 3, 0, 0, Math.PI * 2);
     context.fill();
 
     context.shadowColor = "rgb(222 190 139 / 55%)";
@@ -652,18 +707,18 @@ export class Game {
     context.lineCap = "round";
     context.beginPath();
     context.moveTo(-3, 6);
-    context.lineTo(-4, 11);
+    context.lineTo(-4 - stride * 0.35, 11);
     context.moveTo(3, 6);
-    context.lineTo(4, 11);
+    context.lineTo(4 + stride * 0.35, 11);
     context.stroke();
 
     context.strokeStyle = "#c08b78";
     context.lineWidth = 2.5;
     context.beginPath();
     context.moveTo(-5, -1);
-    context.lineTo(-9, 3);
+    context.lineTo(-9 - armSwing, 3);
     context.moveTo(5, -1);
-    context.lineTo(9, 3);
+    context.lineTo(9 + armSwing, 3);
     context.stroke();
 
     context.fillStyle = "#e0c3ad";
@@ -708,6 +763,37 @@ export class Game {
     context.strokeStyle = "#ef4b55";
     context.lineWidth = 8;
     context.strokeRect(4, 4, WIDTH - 8, HEIGHT - 8);
+    context.restore();
+  }
+
+  drawDoorwayFeedback() {
+    if (this.level !== 2) {
+      return;
+    }
+
+    const doorway = getDoorwayAt(
+      this.player.x,
+      this.player.y,
+      this.player.radius + 16,
+    );
+    if (!doorway) {
+      return;
+    }
+
+    const context = this.context;
+    const pulse = 0.6 + (Math.sin(this.elapsedTime * 5) + 1) * 0.2;
+    context.save();
+    context.globalAlpha = pulse;
+    context.shadowColor = "rgb(225 92 101 / 80%)";
+    context.shadowBlur = 14;
+    context.strokeStyle = "rgb(242 178 167 / 82%)";
+    context.lineWidth = 2;
+    context.strokeRect(
+      doorway.x - 2,
+      doorway.y - 2,
+      doorway.width + 4,
+      doorway.height + 4,
+    );
     context.restore();
   }
 

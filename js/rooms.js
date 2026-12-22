@@ -151,6 +151,18 @@ export function getRoomAt(x, y = 270) {
     throw new TypeError("Room coordinates must be finite numbers.");
   }
 
+  for (let index = 0; index < HALLWAY.exits.length; index += 1) {
+    const exit = HALLWAY.exits[index];
+    if (
+      x >= exit.x &&
+      x <= exit.x + exit.width &&
+      y >= exit.y &&
+      y <= exit.y + exit.height
+    ) {
+      return HALLWAY;
+    }
+  }
+
   for (let index = 0; index < ROOM_DATA.length; index += 1) {
     const room = ROOM_DATA[index];
     const { bounds } = room;
@@ -164,17 +176,6 @@ export function getRoomAt(x, y = 270) {
     }
   }
 
-  for (let index = 0; index < HALLWAY.exits.length; index += 1) {
-    const exit = HALLWAY.exits[index];
-    if (
-      x >= exit.x &&
-      x <= exit.x + exit.width &&
-      y >= exit.y &&
-      y <= exit.y + exit.height
-    ) {
-      return HALLWAY;
-    }
-  }
   return null;
 }
 
@@ -280,6 +281,30 @@ export function getExit(roomId, destinationRoomId) {
 
 export function canTravelBetweenRooms(roomId, destinationRoomId) {
   return getExit(roomId, destinationRoomId) !== null;
+}
+
+export function getDoorwayAt(x, y, radius = 0) {
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(radius) ||
+    radius < 0
+  ) {
+    throw new TypeError("Doorway checks require finite coordinates and a non-negative radius.");
+  }
+
+  for (const room of ROOM_DATA) {
+    for (const exit of room.exits) {
+      const closestX = Math.max(exit.x, Math.min(x, exit.x + exit.width));
+      const closestY = Math.max(exit.y, Math.min(y, exit.y + exit.height));
+      const deltaX = x - closestX;
+      const deltaY = y - closestY;
+      if (deltaX * deltaX + deltaY * deltaY <= radius * radius) {
+        return exit;
+      }
+    }
+  }
+  return null;
 }
 
 export function drawRooms(context) {
@@ -394,6 +419,14 @@ function drawRoomLayer(context) {
 function drawFloorTexture(context, room) {
   const { x, y, width, height } = room.bounds;
   context.save();
+
+  const floorShade = context.createLinearGradient(x, y, x, y + height);
+  floorShade.addColorStop(0, "rgb(255 255 255 / 3%)");
+  floorShade.addColorStop(0.55, "rgb(0 0 0 / 0%)");
+  floorShade.addColorStop(1, "rgb(0 0 0 / 22%)");
+  context.fillStyle = floorShade;
+  context.fillRect(x, y, width, height);
+
   context.strokeStyle = "rgb(224 197 184 / 6%)";
   context.lineWidth = 1;
   for (let row = 1; row < 7; row += 1) {
@@ -428,6 +461,8 @@ function drawFloorTexture(context, room) {
 
 function drawWallDecor(context, room) {
   context.save();
+  drawCobweb(context, room);
+  drawRoomMarkings(context, room);
   if (room.id === "living-room") {
     drawPortrait(context, 270, 111, 34, 39, "#453535");
     context.strokeStyle = "rgb(205 176 155 / 38%)";
@@ -473,6 +508,84 @@ function drawWallDecor(context, room) {
     context.fillStyle = "#8b6960";
     context.beginPath();
     context.arc(650, 348, 3, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+}
+
+function drawCobweb(context, room) {
+  const corners =
+    room.id === "living-room"
+      ? [[room.bounds.x + 10, room.bounds.y + 10, 1]]
+      : room.id === "bedroom"
+        ? [[room.bounds.x + room.bounds.width - 10, room.bounds.y + 10, -1]]
+        : room.id === "basement"
+          ? [
+              [room.bounds.x + 10, room.bounds.y + 10, 1],
+              [room.bounds.x + room.bounds.width - 10, room.bounds.y + room.bounds.height - 10, -1],
+            ]
+          : [];
+
+  context.save();
+  context.strokeStyle = "rgb(209 198 190 / 16%)";
+  context.lineWidth = 0.8;
+  for (const [cornerX, cornerY, direction] of corners) {
+    context.beginPath();
+    context.moveTo(cornerX, cornerY);
+    context.quadraticCurveTo(
+      cornerX + direction * 24,
+      cornerY + 7,
+      cornerX + direction * 42,
+      cornerY + 25,
+    );
+    context.moveTo(cornerX, cornerY);
+    context.quadraticCurveTo(
+      cornerX + direction * 7,
+      cornerY + 24,
+      cornerX + direction * 25,
+      cornerY + 42,
+    );
+    for (const distance of [12, 24, 34]) {
+      context.moveTo(cornerX + direction * distance, cornerY);
+      context.quadraticCurveTo(
+        cornerX + direction * (distance - 5),
+        cornerY + distance * 0.55,
+        cornerX + direction * (distance - 10),
+        cornerY + distance,
+      );
+    }
+    context.stroke();
+  }
+  context.restore();
+}
+
+function drawRoomMarkings(context, room) {
+  const { x, y, width, height } = room.bounds;
+  context.save();
+  context.strokeStyle = "rgb(206 124 116 / 12%)";
+  context.lineWidth = 1;
+
+  if (room.id === "living-room") {
+    context.beginPath();
+    context.moveTo(x + 90, y + height - 38);
+    context.quadraticCurveTo(x + 100, y + height - 25, x + 116, y + height - 30);
+    context.stroke();
+  } else if (room.id === "hallway") {
+    context.beginPath();
+    context.moveTo(x + width / 2 - 3, y + 18);
+    context.lineTo(x + width / 2 + 2, y + height - 20);
+    context.stroke();
+  } else if (room.id === "bedroom") {
+    context.strokeRect(x + width - 74, y + height - 26, 38, 12);
+  } else if (room.id === "kitchen") {
+    context.fillStyle = "rgb(58 22 24 / 24%)";
+    context.beginPath();
+    context.ellipse(x + 125, y + 83, 24, 7, -0.12, 0, Math.PI * 2);
+    context.fill();
+  } else if (room.id === "basement") {
+    context.fillStyle = "rgb(0 0 0 / 20%)";
+    context.beginPath();
+    context.ellipse(x + width - 78, y + 52, 28, 9, 0.2, 0, Math.PI * 2);
     context.fill();
   }
   context.restore();
