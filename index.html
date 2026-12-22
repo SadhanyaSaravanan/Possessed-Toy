@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Track a possessed toy through the connected rooms of a haunted house."
+    />
+    <meta name="theme-color" content="#11100f" />
+    <title>POSSESSED TOY</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-logo" href="#main-menu" aria-label="Possessed Toy home">
+        POSSESSED TOY
+      </a>
+      <p class="site-tagline">Something is moving in the house.</p>
+    </header>
+
+    <main>
+      <section
+        class="main-menu"
+        id="main-menu"
+        aria-labelledby="game-title"
+      >
+        <p class="eyebrow">A haunted-house tracking game</p>
+        <h1 id="game-title">POSSESSED TOY</h1>
+        <p class="menu-description">
+          Train in the one-screen Living Room, then enter Level 2: a timed
+          haunted-house run through connected rooms with moving blockers.
+        </p>
+        <button class="start-button" id="startGameButton" type="button">
+          Start Game
+        </button>
+      </section>
+
+      <section class="game-section" aria-label="Game area">
+        <div class="game-frame">
+          <canvas
+            id="gameCanvas"
+            width="960"
+            height="540"
+            role="img"
+            aria-label="Game view: a haunted house where you track the possessed toy"
+          >
+            Your browser does not support the HTML Canvas. Please use a modern
+            browser to play POSSESSED TOY.
+          </canvas>
+          <div
+            class="pause-menu"
+            id="pauseMenu"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pauseMenuTitle"
+            aria-describedby="pauseMenuDescription"
+            hidden
+          >
+            <div class="pause-menu-panel">
+              <p class="pause-menu-eyebrow">Take a breath</p>
+              <h2 id="pauseMenuTitle">PAUSED</h2>
+              <p id="pauseMenuDescription">
+                The house is waiting. Resume when you are ready.
+              </p>
+              <div class="pause-menu-actions">
+                <button
+                  class="start-button"
+                  id="resumeGameButton"
+                  type="button"
+                >
+                  Resume
+                </button>
+                <button
+                  class="main-menu-button"
+                  id="mainMenuButton"
+                  type="button"
+                >
+                  Main Menu
+                </button>
+              </div>
+            </div>
+          </div>
+          <div
+            class="pause-menu result-menu"
+            id="resultMenu"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="resultTitle"
+            aria-describedby="resultDescription"
+            hidden
+          >
+            <div class="pause-menu-panel">
+              <p class="pause-menu-eyebrow" id="resultEyebrow">
+                The trail ends here
+              </p>
+              <h2 id="resultTitle">GAME OVER</h2>
+              <p id="resultDescription">
+                The possessed toy caught you. Gather your courage and try again.
+              </p>
+              <div class="pause-menu-actions">
+                <button
+                  class="start-button"
+                  id="continueLevelButton"
+                  type="button"
+                  hidden
+                >
+                  Continue
+                </button>
+                <button
+                  class="start-button"
+                  id="restartGameButton"
+                  type="button"
+                >
+                  Restart Game
+                </button>
+                <button
+                  class="main-menu-button"
+                  id="resultMainMenuButton"
+                  type="button"
+                >
+                  Main Menu
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="movement-hint">
+          Move with WASD or the arrow keys. On touch screens, use the direction
+          pad.
+        </p>
+        <div
+          class="touch-controls"
+          id="touchControls"
+          role="group"
+          aria-label="Touch movement controls"
+        >
+          <div class="touch-pad">
+            <button
+              class="touch-direction touch-up"
+              type="button"
+              data-direction="up"
+              aria-label="Move up"
+              aria-pressed="false"
+            >
+              <span aria-hidden="true">↑</span>
+            </button>
+            <button
+              class="touch-direction touch-left"
+              type="button"
+              data-direction="left"
+              aria-label="Move left"
+              aria-pressed="false"
+            >
+              <span aria-hidden="true">←</span>
+            </button>
+            <button
+              class="touch-direction touch-right"
+              type="button"
+              data-direction="right"
+              aria-label="Move right"
+              aria-pressed="false"
+            >
+              <span aria-hidden="true">→</span>
+            </button>
+            <button
+              class="touch-direction touch-down"
+              type="button"
+              data-direction="down"
+              aria-label="Move down"
+              aria-pressed="false"
+            >
+              <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+        </div>
+        <div class="game-hud" role="group" aria-label="In-game status">
+          <div class="hud-card hud-level-card">
+            <span class="hud-label">LEVEL</span>
+            <strong id="levelDisplay">1 - Training</strong>
+          </div>
+          <div class="hud-card hud-score-card">
+            <span class="hud-label">SCORE</span>
+            <strong id="scoreDisplay">0</strong>
+          </div>
+          <div class="hud-card hud-time-card">
+            <span class="hud-label">TIME</span>
+            <strong id="timerDisplay">NO LIMIT</strong>
+          </div>
+          <div class="hud-card hud-room-card">
+            <div class="hud-room-stat">
+              <span class="hud-label">CURRENT ROOM</span>
+              <strong id="currentRoomDisplay" aria-live="polite" aria-atomic="true">
+                Living Room
+              </strong>
+            </div>
+            <div class="hud-room-stat">
+              <span class="hud-label">TOY LAST SEEN</span>
+              <strong id="toyRoomDisplay">Bedroom</strong>
+            </div>
+          </div>
+          <div
+            class="hud-card hud-health-card"
+            id="healthCard"
+            role="group"
+            aria-label="Player health"
+          >
+            <div class="hud-health-heading">
+              <span class="hud-label">HEALTH</span>
+              <strong id="healthDisplay" aria-live="polite" aria-atomic="true">
+                3 / 3
+              </strong>
+            </div>
+            <div class="health-pips" id="healthPips" aria-hidden="true">
+              <span class="health-pip is-filled"></span>
+              <span class="health-pip is-filled"></span>
+              <span class="health-pip is-filled"></span>
+            </div>
+          </div>
+          <div class="hud-card hud-objective-card">
+            <div class="hud-objective-heading">
+              <span class="hud-label">CURRENT OBJECTIVE</span>
+              <span class="hud-progress-label" id="objectiveProgressLabel">
+                CLUES
+              </span>
+            </div>
+            <p class="hud-objective-text" id="currentObjectiveDisplay">
+              Find the doll's ribbon in the Living Room.
+            </p>
+            <div
+              class="hud-progress-track"
+              id="objectiveProgress"
+              role="progressbar"
+              aria-label="Clues found"
+              aria-valuemin="0"
+              aria-valuemax="3"
+              aria-valuenow="0"
+              aria-valuetext="0 of 3 clues found"
+              aria-labelledby="objectiveProgressLabel"
+            >
+              <span id="objectiveProgressBar"></span>
+            </div>
+            <p
+              class="hud-notification"
+              id="objectiveNotification"
+              aria-live="polite"
+              aria-atomic="true"
+            ></p>
+          </div>
+        </div>
+        <div class="game-controls">
+          <p id="soundStatus" class="sound-status" aria-live="polite">
+            Horror ambience and sound effects are on.
+          </p>
+          <div class="game-action-buttons" role="group" aria-label="Game controls">
+            <button
+              class="pause-toggle"
+              id="pauseGameButton"
+              type="button"
+              aria-pressed="false"
+              disabled
+            >
+              Pause
+            </button>
+            <button
+              class="sound-toggle"
+              id="soundToggleButton"
+              type="button"
+              aria-label="Mute game audio"
+              aria-pressed="false"
+            >
+              Mute sound
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="how-to-play" aria-labelledby="how-to-play-title">
+        <div class="how-to-play-heading">
+          <p class="eyebrow">First time in the house?</p>
+          <h2 id="how-to-play-title">How to Play</h2>
+          <p>
+            Explore carefully, follow the clues, and keep the toy in sight
+            without letting it catch you.
+          </p>
+        </div>
+        <ol class="instruction-grid">
+          <li class="instruction-card">
+            <span class="instruction-number" aria-hidden="true">01</span>
+            <div>
+              <h3>Your Objective</h3>
+              <p>
+                Find all three clues hidden around the house. Then track the
+                possessed toy to uncover what happened.
+              </p>
+            </div>
+          </li>
+          <li class="instruction-card">
+            <span class="instruction-number" aria-hidden="true">02</span>
+            <div>
+              <h3>Move Around</h3>
+              <p>
+                Use WASD or the arrow keys on a keyboard. On a touch screen,
+                press and hold a direction on the movement pad.
+              </p>
+            </div>
+          </li>
+          <li class="instruction-card">
+            <span class="instruction-number" aria-hidden="true">03</span>
+            <div>
+              <h3>Explore the Rooms</h3>
+              <p>
+                Level 1 is a no-pressure Living Room training screen. Level 2
+                unlocks the connected Hallway, Bedroom, Kitchen, and Basement.
+                The HUD shows your room and where the toy was last seen.
+              </p>
+            </div>
+          </li>
+          <li class="instruction-card">
+            <span class="instruction-number" aria-hidden="true">04</span>
+            <div>
+              <h3>Collect the Clues</h3>
+              <p>
+                Follow the HUD objective: find the ribbon in the Living Room,
+                the torn note in the Bedroom, and the wind-up key in the
+                Basement. Walk close to a clue with a clear path to pick it up
+                automatically.
+              </p>
+            </div>
+          </li>
+          <li class="instruction-card">
+            <span class="instruction-number" aria-hidden="true">05</span>
+            <div>
+              <h3>Avoid the Toy</h3>
+              <p>
+                The toy moves on its own and may chase you when it sees you.
+                Use walls and furniture to keep it from seeing you, and avoid
+                contact. Getting caught costs health; you have three health
+                points.
+              </p>
+            </div>
+          </li>
+          <li class="instruction-card">
+            <span class="instruction-number" aria-hidden="true">06</span>
+            <div>
+              <h3>Pause Safely</h3>
+              <p>
+                Click the Pause button or press Escape or P. Choose Resume to
+                continue, or Main Menu to return to the title screen.
+              </p>
+            </div>
+          </li>
+          <li class="instruction-card">
+            <span class="instruction-number" aria-hidden="true">07</span>
+            <div>
+              <h3>Win the Game</h3>
+              <p>
+                In Level 1, collect the ribbon and stay near the toy for 3
+                seconds without a timer. In Level 2, find three clues and track
+                the toy within 175 pixels for 12 seconds before time expires.
+              </p>
+            </div>
+          </li>
+          <li class="instruction-card">
+            <span class="instruction-number" aria-hidden="true">08</span>
+            <div>
+              <h3>Restart a Run</h3>
+              <p>
+                After Victory or Game Over, choose Restart Game or press R to
+                begin again. Your clues, health, and progress will reset.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Keep your eyes on the toy.</p>
+    </footer>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
