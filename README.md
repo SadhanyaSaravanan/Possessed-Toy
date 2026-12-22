@@ -186,3 +186,11 @@ The sound button mutes or restores audio. Missing or unavailable audio is handle
 - Add gamepad and keyboard accessibility improvements
 - Add a story introduction and multiple endings
 - Add automated movement, collision, objective, and result-state tests
+## Development Progress
+
+Possessed Toy is a 2D horror game developed using HTML, CSS and JavaScript.
+
+### Current Features
+- Game project structure
+- Main game interface
+- Horror game environment
